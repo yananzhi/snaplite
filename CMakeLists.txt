@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(SnapLite VERSION 0.6.0 LANGUAGES C CXX RC)
+project(SnapLite VERSION 1.0.0 LANGUAGES C CXX RC)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -37,6 +37,7 @@ target_link_libraries(SnapApp PUBLIC SnapCore SnapOcrClient SnapLive SnapSetting
 set(snap_platform src/app/Main.cpp src/app/App.manifest src/app/Notices.cpp src/app/Notices.rc src/app/Help.cpp
     src/platform/Desktop.cpp src/platform/Output.cpp src/tray/Tray.cpp src/tray/Preferences.cpp src/tray/Tray.rc)
 add_executable(SnapLite WIN32 ${snap_platform})
+set_target_properties(SnapLite PROPERTIES OUTPUT_NAME "SnapLite-v${PROJECT_VERSION}")
 target_include_directories(SnapLite PRIVATE src/tray "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(SnapLite PRIVATE SnapApp)
 install(TARGETS SnapLite RUNTIME DESTINATION .)

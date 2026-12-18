@@ -366,7 +366,7 @@ struct Panel {
         toggle(L"同时保存原截图", s.ocrSave);
 
         page = About;
-        auto version = L"0.6.0  ·  Windows x64  ·  " + fileSize();
+        auto version = L"1.0.0  ·  Windows x64  ·  " + fileSize();
         brand = &row(L"版本信息", version.c_str());
         row(L"第三方许可", L"查看内置组件的版权和许可声明");
         add(Action, L"查看许可", 100, IDC_LICENSES);

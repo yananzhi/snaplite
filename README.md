@@ -1,6 +1,6 @@
 # SnapLite
 
-Windows 11 x64 轻量截图工具。双击 **SnapLite.exe** 后，在托盘常驻。
+Windows 11 x64 轻量截图工具。双击 **SnapLite-v1.0.0.exe** 后，在托盘常驻。
 
 | 入口 | 默认快捷键 | 框选松手后 |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ Windows 11 x64 轻量截图工具。双击 **SnapLite.exe** 后，在托盘常�
 - **文字识别** 可选原图识别、更换语言或关闭服务。内置 OCR 按需启动，使用系统的 .NET Framework 和 Windows 识别语言包。
 - 如需接入其他服务，在程序旁创建 `ocr-providers.json`，参见[配置示例](workers/ocr-providers.example.json)和[进程协议](workers/Wire.cs)。选择联网服务时，每次发送前需确认目标地址。
 
-为兼容旧版本，设置仍保存在当前用户的 `HKCU\Software\LightSnap`。换电脑只需复制 SnapLite.exe。
+为兼容旧版本，设置仍保存在当前用户的 `HKCU\Software\LightSnap`。换电脑只需复制 SnapLite-v1.0.0.exe。
 
 </details>
 
@@ -78,16 +78,16 @@ Windows 11 x64 轻量截图工具。双击 **SnapLite.exe** 后，在托盘常�
 
 | 命令 | 行为 |
 | --- | --- |
-| `SnapLite.exe` | 启动托盘。已运行时唤起截图 |
-| `SnapLite.exe --capture` | 普通截图，框选后显示工具栏。兼容 `--edit` |
-| `SnapLite.exe --direct` | 直接截图，框选松手后按预设输出 |
-| `SnapLite.exe --fullscreen` | 直接输出整个虚拟桌面 |
-| `SnapLite.exe --settings` | 打开托盘设置 |
-| `SnapLite.exe --folder` | 打开截图目录 |
-| `SnapLite.exe --ocr` | 框选后直接提取文字 |
-| `SnapLite.exe --scroll` | 框选后打开滚动截图 |
-| `SnapLite.exe --record` | 框选后按预设开始录制 |
-| `SnapLite.exe --stop-recording` | 停止当前录制 |
+| `SnapLite-v1.0.0.exe` | 启动托盘。已运行时唤起截图 |
+| `SnapLite-v1.0.0.exe --capture` | 普通截图，框选后显示工具栏。兼容 `--edit` |
+| `SnapLite-v1.0.0.exe --direct` | 直接截图，框选松手后按预设输出 |
+| `SnapLite-v1.0.0.exe --fullscreen` | 直接输出整个虚拟桌面 |
+| `SnapLite-v1.0.0.exe --settings` | 打开托盘设置 |
+| `SnapLite-v1.0.0.exe --folder` | 打开截图目录 |
+| `SnapLite-v1.0.0.exe --ocr` | 框选后直接提取文字 |
+| `SnapLite-v1.0.0.exe --scroll` | 框选后打开滚动截图 |
+| `SnapLite-v1.0.0.exe --record` | 框选后按预设开始录制 |
+| `SnapLite-v1.0.0.exe --stop-recording` | 停止当前录制 |
 
 截图与 OCR 会按需启动同一个 EXE 的子进程，完成后释放屏幕缓冲和识别资源。托盘不持续采集屏幕。
 
@@ -97,7 +97,7 @@ Windows 11 x64 轻量截图工具。双击 **SnapLite.exe** 后，在托盘常�
 
 使用 Windows 11 x64，安装 Visual Studio 2022 的 C++ 桌面开发工具、Windows 11 SDK 和 CMake 3.25 或更新版本。构建 Windows OCR 需要系统自带的 .NET Framework 4.8 编译器与 Windows 元数据。首次配置会下载并校验 libwebp 1.6.0。
 
-在项目根目录打开 PowerShell。以下命令生成用于发布的单个文件 `dist\SnapLite.exe`。
+在项目根目录打开 PowerShell。以下命令生成用于发布的单个文件 `dist\SnapLite-v1.0.0.exe`。
 
 ```powershell
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF

@@ -34,7 +34,10 @@ struct Sandbox {
     bool created = false;
 
     void prepare(const wchar_t* input, bool trayOnly = false) {
-        check(fs::path(input).filename() == (trayOnly ? L"SnapLite.exe" : L"SnapFixture.exe"),
+        // The released binary carries the version suffix (SnapLite-v1.0.0.exe);
+        // the sandbox copy below keeps the plain name.
+        auto name = fs::path(input).filename().wstring();
+        check(trayOnly ? name.starts_with(L"SnapLite") : name == L"SnapFixture.exe",
               "unexpected test program");
         created = fs::create_directory(root);
         check(created, "create clean package directory");
