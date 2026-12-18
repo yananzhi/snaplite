@@ -2,7 +2,7 @@
 #include <shellapi.h>
 
 namespace snap {
-constexpr wchar_t helpUrl[] = L"https://github.com/yananzhi/snaplite#readme";
+constexpr wchar_t helpUrl[] = L"https://github.com/yananzhi/snaplite/blob/main/README.md";
 
 void showHelp(HWND owner) {
     if (INT_PTR(ShellExecuteW(owner, L"open", helpUrl, nullptr, nullptr, SW_SHOWNORMAL)) <= 32)

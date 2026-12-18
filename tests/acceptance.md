@@ -7,7 +7,7 @@
 关闭 BUILD_TESTING 后构建并安装，发布文件只有 SnapLite.exe，大小 1,091,072 字节。以下为本次本地 Release 文件的 SHA-256。仓库只发布源码、文档、演示图片和测试。
 
 ```text
-B578982E1A78EA6D5BB9951E857F4F753F74ACD0392C35C15A9A7B94408150CE
+7810E7F71051EFBE722AD31509A83CFF5DDCCFFE8B2DB91BD9ABDEF40289079B
 ```
 
 更名为 SnapLite 并接入 GitHub 帮助后，启用测试的构建通过 28/28 项 CTest，耗时 67.82 秒。windows.tray 通过替身检查八个页面的帮助入口、F1 和长按去重。新发布文件另通过单文件托盘和 OCR 测试。以下双屏、热键、录制、预览采样和性能数据来自同版本更名前的构建。
