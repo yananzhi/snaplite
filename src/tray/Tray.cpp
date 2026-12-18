@@ -56,8 +56,8 @@ struct Tray {
     bool version4 = false;
 
     void updateIcon(bool add) {
-        const auto tip = !options.keys[Quick] ? std::wstring(L"SnapLite  ·  单击截图") :
-                         active[Quick] ? L"SnapLite  ·  " + displayKey(options.keys[Quick]) :
+        const auto tip = !options.keys[Capture] ? std::wstring(L"SnapLite  ·  单击截图") :
+                         active[Capture] ? L"SnapLite  ·  " + displayKey(options.keys[Capture]) :
                                          L"SnapLite  ·  快捷键不可用";
         wcscpy_s(icon.szTip, tip.c_str());
         if (add && Shell_NotifyIconW(NIM_ADD, &icon)) {
@@ -70,7 +70,7 @@ struct Tray {
         KillTimer(window, retryIcon);
     }
 
-    void start(int mode = 0) const {
+    void start(int mode = Capture) const {
         if (!capture(mode))
             MessageBoxW(window, mode == Folder ? L"无法打开截图文件夹。" : L"无法启动截图，请重试。", L"SnapLite", MB_ICONERROR | MB_SETFOREGROUND);
     }
@@ -88,10 +88,13 @@ struct Tray {
     }
 
     std::wstring conflict() const {
-        for (size_t i = 0; i < active.size(); ++i)
-            if (options.keys[i] && !active[i])
-                return std::wstring(keyNames[i]) + L"的快捷键已被占用或不可用。";
-        return {};
+        std::wstring actions;
+        for (size_t i = 0; i < active.size(); ++i) {
+            if (!options.keys[i] || active[i]) continue;
+            if (!actions.empty()) actions += L"、";
+            actions += keyNames[i];
+        }
+        return actions.empty() ? actions : actions + L"的快捷键已被占用或不可用。";
     }
 
     std::wstring commit(const Settings& next) {

@@ -220,7 +220,6 @@ void exercise(const fs::path& folder) {
     settings.scrollEdit = true;
     settings.notify = settings.save = settings.copy = false;
     app.testSession = true;
-    app.forceEdit = true;
     app.configure(settings);
     const Rect area{0, 0, 1280, 960};
     auto screen = std::make_unique<Screen>(area, area);

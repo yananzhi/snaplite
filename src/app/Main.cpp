@@ -67,7 +67,7 @@ bool launchCapture(int mode) {
         if(stop.event && stop.exists) SetEvent(stop.event);
         return true;
     }
-    static constexpr const wchar_t* arguments[]={L"--capture",L"--edit",L"--fullscreen",
+    static constexpr const wchar_t* arguments[]={L"--capture",L"--direct",L"--fullscreen",
         L"--scroll",L"--record",L"--ocr"};
     if(mode<0 || mode>=int(std::size(arguments))) return false;
     static CaptureJob job;
@@ -115,10 +115,11 @@ int run(Clock::time_point entry) {
     if(arg==L"--folder") return launchCapture(Folder)?0:1;
     if(arg==L"--stop-recording") return launchCapture(StopRecording)?0:1;
     std::wstring probe;
-    int quick=0;
-    if(arg==L"--ocr") quick=CmdOcr;
-    else if(arg==L"--scroll") quick=CmdScroll;
-    else if(arg==L"--record") quick=CmdRecord;
+    int afterSelection=0;
+    if(arg==L"--direct") afterSelection=CmdDone;
+    else if(arg==L"--ocr") afterSelection=CmdOcr;
+    else if(arg==L"--scroll") afterSelection=CmdScroll;
+    else if(arg==L"--record") afterSelection=CmdRecord;
     else if(!resident && arg!=L"--capture" && arg!=L"--edit" && arg!=L"--fullscreen") {
         constexpr std::wstring_view prefix=L"--probe-ready=Local\\LightSnapProbe_";
         if(!arg.starts_with(prefix) || arg.size()!=prefix.size()+32 ||
@@ -150,10 +151,8 @@ int run(Clock::time_point entry) {
     auto prefs=loadSettings();
 #endif
     app.configure(std::move(prefs));
-    app.forceEdit=arg==L"--edit" || app.settings.editFirst;
-    app.triggerCtrl=(HIBYTE(app.settings.keys[Quick]) & 2) && GetAsyncKeyState(VK_CONTROL)<0;
     app.activate=instance.event;
-    app.quick=quick;
+    app.afterSelection=afterSelection;
     app.screens=freeze();
     auto captured=Clock::now();
     app.open(arg!=L"--fullscreen");

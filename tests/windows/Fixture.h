@@ -79,7 +79,7 @@ struct Child {
         STARTUPINFOW si{};
         si.cb = sizeof(si);
         si.lpDesktop = box.name.data();
-        auto args = L"\"" + box.exe.wstring() + L"\"" + (resident ? L"" : L" --edit");
+        auto args = L"\"" + box.exe.wstring() + L"\"" + (resident ? L"" : L" --capture");
         check(CreateProcessW(box.exe.c_str(), args.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED,
                              nullptr, box.root.c_str(), &si, &p) != FALSE, "launch SnapLite.exe");
         if (!AssignProcessToJobObject(box.job, p.hProcess) ||

@@ -356,7 +356,7 @@ static std::wstring uniqueFile(const Settings& settings, Mode mode, Writer write
 std::wstring autoSave(const Settings& settings,const Image& image,bool longImage) {
     Settings s=settings;
     if(longImage && s.scrollFormat>=0) s.format=static_cast<Format>(s.scrollFormat);
-    return uniqueFile(s,longImage?Scroll:Quick,[&](const std::wstring& path){writeImage(path,image,s,false);});
+    return uniqueFile(s,longImage?Scroll:Capture,[&](const std::wstring& path){writeImage(path,image,s,false);});
 }
 
 std::wstring saveRecording(const Settings& settings,const unsigned char* buffer,size_t n) {

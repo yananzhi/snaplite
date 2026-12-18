@@ -94,14 +94,21 @@ bool available(UINT mods, UINT vk) {
     return true;
 }
 
+UINT freeLetter(UINT mods) {
+    for (UINT vk = 'A'; vk <= 'Z'; ++vk)
+        if (available(mods, vk)) return vk;
+    throw std::runtime_error("no available test shortcut");
+}
+
 void test(const Sandbox& box) {
+    static_assert(snap::Capture == 0 && snap::Direct == 1);
     constexpr WORD original = MAKEWORD('Z', HOTKEYF_SHIFT | HOTKEYF_ALT);
-    constexpr WORD different = MAKEWORD('J', HOTKEYF_SHIFT | HOTKEYF_CONTROL);
     constexpr UINT mods = MOD_SHIFT | MOD_ALT;
     constexpr UINT alternate = MOD_SHIFT | MOD_CONTROL;
     // Hotkey registrations may be shared across desktops in the same session.
     const bool blockedByTest = RegisterHotKey(nullptr, 45, mods, 'Z') != FALSE;
-    check(available(alternate, 'J'), "test hotkey available");
+    const UINT letter = freeLetter(alternate);
+    const WORD different = MAKEWORD(letter, HOTKEYF_SHIFT | HOTKEYF_CONTROL);
     Host app(box);
     app.ready();
     check(captures == 0 && !IsWindowVisible(app.window), "resident launch");
@@ -110,9 +117,9 @@ void test(const Sandbox& box) {
     GetDlgItemTextW(dlg, IDC_STATUS, message, ARRAYSIZE(message));
     check(dlg && wcsstr(message, L"占用"), "startup conflict prompt");
     SetEvent(box.activate);
-    await("second launch", [] { return captures == 1 && lastMode == 0; });
+    await("second launch", [] { return captures == 1 && lastMode == snap::Capture; });
     SendMessageW(app.window, WM_APP + 1, 0, MAKELPARAM(NIN_SELECT, 1));
-    check(captures == 2, "tray click");
+    check(captures == 2 && lastMode == snap::Capture, "tray click starts capture");
     HMENU popup = LoadMenuW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDR_TRAY_MENU));
     HMENU menu = GetSubMenu(popup, 0);
     wchar_t first[20]{}, second[20]{}, last[20]{};
@@ -125,13 +132,22 @@ void test(const Sandbox& box) {
           "tray popup commands");
     DestroyMenu(popup);
     check(app.settings() == dlg, "single settings instance");
-    auto get = [&] { return SendDlgItemMessageW(dlg, IDC_HOTKEY, HKM_GETHOTKEY, 0, 0); };
+    auto get = [&](snap::Mode mode = snap::Capture) {
+        return SendDlgItemMessageW(dlg, IDC_HOTKEY + mode, HKM_GETHOTKEY, 0, 0);
+    };
     auto set = [&](WORD k) { SendDlgItemMessageW(dlg, IDC_HOTKEY, HKM_SETHOTKEY, k, 0); };
     auto command = [&](int id) { SendMessageW(dlg, WM_COMMAND, id, 0); };
-    const auto editor = IDC_HOTKEY + snap::Edit;
-    check(get() == original && SendMessageW(dlg, WM_GETICON, ICON_SMALL, 0) &&
-          SendDlgItemMessageW(dlg, editor, HKM_GETHOTKEY, 0, 0) == MAKEWORD('X', HOTKEYF_SHIFT | HOTKEYF_ALT),
-          "icon and default shortcuts");
+    const auto direct = IDC_HOTKEY + snap::Direct;
+    auto checkDefaults = [&] {
+        constexpr BYTE flags = HOTKEYF_SHIFT | HOTKEYF_ALT;
+        check(get() == original && get(snap::Direct) == MAKEWORD('X', flags),
+              "Shift+Alt+Z/X default actions");
+        for (auto mode : {snap::Fullscreen, snap::Scroll, snap::Record, snap::Recognize,
+                          snap::Folder, snap::StopRecording})
+            check(!get(mode), "specialized shortcuts are opt-in");
+    };
+    check(SendMessageW(dlg, WM_GETICON, ICON_SMALL, 0) != 0, "settings icon");
+    checkDefaults();
     for (int i = 0; i < 8; ++i) {
         command(IDC_PAGE + i);
         check(IsWindowVisible(GetDlgItem(dlg, IDC_HOTKEY)) == (i == 1), "switch pages");
@@ -146,51 +162,70 @@ void test(const Sandbox& box) {
     command(IDC_LICENSES);
     check(licenses == 1, "licenses command");
     command(IDC_PAGE + 1);
-    command(IDC_CLEAR + snap::Edit);
+    // The real instance may own any default. Isolate the binding under test.
+    command(IDC_CLEAR + snap::Direct);
     set('Z');
     command(IDOK);
     check(!box.saved(), "reject bare letter");
     set(different);
-    SendDlgItemMessageW(dlg, editor, HKM_SETHOTKEY, different, 0);
+    SendDlgItemMessageW(dlg, direct, HKM_SETHOTKEY, different, 0);
     command(IDOK);
-    check(!box.saved() && available(alternate, 'J'), "rollback internal duplicate");
-    command(IDC_CLEAR + snap::Edit);
+    check(!box.saved() && available(alternate, letter), "rollback internal duplicate");
+    command(IDC_CLEAR + snap::Direct);
     command(IDOK);
-    check(box.saved() == different && !available(alternate, 'J'), "commit shortcut");
+    check(box.saved() == different && !available(alternate, letter), "commit shortcut");
     command(IDC_DEFAULT);
     check(get() == original && box.saved() == different, "restore requires apply");
     command(IDOK);
     GetDlgItemTextW(dlg, IDC_STATUS, message, ARRAYSIZE(message));
-    check(wcsstr(message, L"占用") && box.saved() == different && !available(alternate, 'J'),
+    check(wcsstr(message, L"占用") && box.saved() == different && !available(alternate, letter),
           "preserve old key on conflict");
     command(IDCANCEL);
     check(!IsWindow(dlg) && box.saved() == different, "discard pending changes");
     SendMessageW(app.window, RegisterWindowMessageW(L"TaskbarCreated"), 0, 0);
-    SendMessageW(app.window, WM_HOTKEY, 1, MAKELPARAM(alternate, 'J'));
-    check(captures == 3, "hotkey after conflict");
+    SendMessageW(app.window, WM_HOTKEY, 1, MAKELPARAM(alternate, letter));
+    check(captures == 3 && lastMode == snap::Capture, "capture hotkey after conflict");
     app.stop();
     if (blockedByTest) UnregisterHotKey(nullptr, 45);
-    check(available(alternate, 'J'), "release on exit");
+    check(available(alternate, letter), "release on exit");
 
     Host restarted(box, 17);
     restarted.ready();
     dlg = restarted.settings();
-    check(lastMode == 17 && captures == 4 && get() == different && !available(alternate, 'J'),
+    check(lastMode == 17 && captures == 4 && get() == different && !available(alternate, letter),
           "start with mode and restore binding");
-    check(!SendDlgItemMessageW(dlg, editor, HKM_GETHOTKEY, 0, 0), "persist cleared shortcut");
+    check(!get(snap::Direct), "persist cleared shortcut");
+    command(IDC_PAGE + 1);
+    const UINT ocrLetter = freeLetter(alternate);
+    const WORD ocrKey = MAKEWORD(ocrLetter, HOTKEYF_SHIFT | HOTKEYF_CONTROL);
+    SendDlgItemMessageW(dlg, IDC_HOTKEY + snap::Recognize, HKM_SETHOTKEY, ocrKey, 0);
+    check(available(alternate, ocrLetter), "staged OCR shortcut stays free");
+    command(IDOK);
+    check(!available(alternate, ocrLetter) && snap::loadSettings(box.path.c_str()).keys[snap::Recognize] == ocrKey,
+          "register and persist optional OCR shortcut");
+    // Capture already owns registration 1. OCR is the only newly registered action.
+    SendMessageW(restarted.window, WM_HOTKEY, 2, MAKELPARAM(alternate, ocrLetter));
+    check(captures == 5 && lastMode == snap::Recognize, "route optional shortcut to OCR");
+    command(IDC_CLEAR + snap::Recognize);
+    command(IDOK);
+    check(available(alternate, ocrLetter) && !snap::loadSettings(box.path.c_str()).keys[snap::Recognize] &&
+          !available(alternate, letter), "clear OCR without releasing capture");
+    SendMessageW(restarted.window, WM_HOTKEY, 2, MAKELPARAM(alternate, ocrLetter));
+    check(captures == 5, "ignore pending hotkey messages after clearing OCR");
     SendMessageW(restarted.window, WM_COMMAND, IDM_FOLDER, 0);
     check(lastMode == snap::Folder, "open screenshot folder");
     command(IDC_CLEAR);
-    SendDlgItemMessageW(dlg, editor, HKM_SETHOTKEY, different, 0);
+    SendDlgItemMessageW(dlg, direct, HKM_SETHOTKEY, different, 0);
     command(IDOK);
-    SendMessageW(restarted.window, WM_HOTKEY, 1, MAKELPARAM(alternate, 'J'));
-    check(lastMode == snap::Edit && !available(alternate, 'J'), "move registered shortcut to edit");
-    command(IDC_CLEAR + snap::Edit);
-    const WORD restored = blockedByTest ? original : MAKEWORD('Q', HOTKEYF_SHIFT | HOTKEYF_ALT | HOTKEYF_CONTROL);
+    SendMessageW(restarted.window, WM_HOTKEY, 1, MAKELPARAM(alternate, letter));
+    check(lastMode == snap::Direct && !available(alternate, letter), "move registered shortcut to direct output");
+    command(IDC_CLEAR + snap::Direct);
+    const WORD restored = blockedByTest ? original :
+        MAKEWORD(freeLetter(mods | MOD_CONTROL), HOTKEYF_SHIFT | HOTKEYF_ALT | HOTKEYF_CONTROL);
     if (blockedByTest) command(IDC_DEFAULT);
     else set(restored);
     command(IDOK);
-    check(box.saved() == restored && available(alternate, 'J'), "replace existing shortcut");
+    check(box.saved() == restored && available(alternate, letter), "replace existing shortcut");
     command(IDC_PAGE + 2);
     SetDlgItemTextW(dlg, IDC_PATTERN, L"bad/name");
     command(IDOK);
@@ -217,7 +252,8 @@ void test(const Sandbox& box) {
           stored.fps == 12 && stored.save && !stored.copy, "persist edits across pages");
     command(IDC_PAGE + 7);
     click(IDC_RESET);
-    check(get() == original && snap::loadSettings(box.path.c_str()).fps == 12, "reset is staged");
+    checkDefaults();
+    check(snap::loadSettings(box.path.c_str()).fps == 12, "reset is staged");
     restarted.stop();
     auto brush = stored;
     brush.mosaicSize = 24;
@@ -230,7 +266,7 @@ void test(const Sandbox& box) {
     brush.rememberStyle = false;
     snap::rememberBrush(brush, stored, box.path.c_str());
     check(snap::loadSettings(box.path.c_str()).mosaicSize == 24, "disabled brush history");
-    check(!IsWindow(dlg) && (blockedByTest ? available(mods, 'Z') : available(mods | MOD_CONTROL, 'Q')),
+    check(!IsWindow(dlg) && available(blockedByTest ? mods : mods | MOD_CONTROL, LOBYTE(restored)),
           "exit with settings open");
 }
 }

@@ -262,7 +262,6 @@ LRESULT Session::message(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
         [[fallthrough]];
     }
     case WM_LBUTTONDOWN:
-        if(!(wp&MK_CONTROL)) triggerCtrl=false;
         if(typing.field) { endText(true); return 0; }
         owner=w;
         SetFocus(w);
@@ -291,7 +290,6 @@ LRESULT Session::message(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
         InvalidateRect(w,nullptr,FALSE);
         return 0;
     case WM_LBUTTONUP:
-        if(drag==Drag::Choose && !triggerCtrl && (wp&MK_CONTROL)) preferEditor=true;
         finish(p,(wp&MK_SHIFT)!=0);
         return 0;
     case WM_RBUTTONUP: escape(); return 0;
@@ -302,9 +300,6 @@ LRESULT Session::message(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
         } else if(LOWORD(wp)>=CmdMove && LOWORD(wp)<=CmdSaveAs) command(LOWORD(wp));
         return 0;
     case WM_KEYDOWN: key(int(wp)); return 0;
-    case WM_KEYUP: case WM_SYSKEYUP:
-        if(wp==VK_CONTROL) triggerCtrl=false;
-        break;
     case WM_MOUSEWHEEL:
         if(typing.field) endText(true);
         if(scroll && drag==Drag::None) {

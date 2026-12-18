@@ -5,13 +5,14 @@
 
 namespace snap {
 enum class Format { WebP, PNG, JPEG, BMP };
-enum Mode { Quick, Edit, Fullscreen, Scroll, Record, Recognize, Folder, StopRecording };
+enum Mode { Capture, Direct, Fullscreen, Scroll, Record, Recognize, Folder, StopRecording };
 inline constexpr wchar_t settingsKey[]=L"Software\\LightSnap";
 struct Settings {
-    bool autoStart=false, editFirst=false, notify=true, sound=false, magnifier=true, dimensions=true, coordinates=false;
+    bool autoStart=false, notify=true, sound=false, magnifier=true, dimensions=true, coordinates=false;
     int theme=0; // system / light / dark
     std::wstring language=L"zh-CN";
-    std::array<uint16_t,8> keys{0x055a,0x0558}; // HOTKEYF_SHIFT | HOTKEYF_ALT
+    // The index is also the persisted Hotkey slot. Bits 0x05 mean Shift + Alt.
+    std::array<uint16_t,8> keys{0x055a,0x0558};
     std::wstring directory, pattern=L"{yyyy}-{MM}-{dd}_{HH}-{mm}-{ss}-{fff}";
     bool save=true, copy=true, webpLossless=true, dateFolder=false, openAfter=false;
     Format format=Format::WebP;

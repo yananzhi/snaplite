@@ -1,16 +1,29 @@
 # SnapLite
 
-Windows 11 x64 轻量截图工具。双击 **SnapLite.exe**，按 <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>Z</kbd> 框选，松手即保存并复制。
+Windows 11 x64 轻量截图工具。双击 **SnapLite.exe** 后，在托盘常驻。
 
-![快速截图演示，按快捷键、拖出选区、松手保存 WebP 并复制](docs/images/quick-capture.gif)
+| 入口 | 默认快捷键 | 框选松手后 |
+| --- | --- | --- |
+| 截图 | <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>Z</kbd> | 显示工具栏。可标注、识别文字、滚动截图或录制。按 Enter 完成 |
+| 直接截图 | <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>X</kbd> | 跳过工具栏，立即按设置保存或复制 |
+
+单击托盘图标也能进入普通截图。两个入口共用输出设置，默认保存无损 WebP 并复制图片。
+
+![直接截图演示，按 Shift + Alt + X，拖出选区，松手保存 WebP 并复制](docs/images/quick-capture.gif)
 
 | 想做什么 | 怎么操作 |
 | --- | --- |
 | 找到截图 | 右键托盘图标 → **打开截图文件夹**。默认在「图片」下的 SnapLite 文件夹 |
-| 先标注再保存 | 按 **Shift + Alt + X**。快速框选途中也可以按 **E**，或按住 **Ctrl** 再松开鼠标 |
-| 修改快捷键 | 右键托盘图标 → **设置 → 快捷键**，按下新组合，点「应用」 |
+| 修改快捷键 | 右键托盘图标 → **设置 → 快捷键**，选中输入框，按下新组合，点「应用」。点「清除」再应用可释放该键 |
 | 打开本页 | 设置右上角点 **使用帮助**，或按 **F1** |
 | 取消或退出 | **Esc** 或右键逐步取消。右键托盘图标 → **退出** 关闭程序 |
+
+<details>
+<summary>查看快捷键设置</summary>
+
+<img src="docs/images/shortcuts.png" width="720" alt="默认只绑定截图和直接截图。文字识别、滚动截图、录制等操作可按需设置。">
+
+</details>
 
 ## 标注和保存
 
@@ -27,7 +40,7 @@ Windows 11 x64 轻量截图工具。双击 **SnapLite.exe**，按 <kbd>Shift</kb
 
 ## 滚动截图和文字识别
 
-按 **Shift + Alt + X** 框选，再选工具。
+按 **Shift + Alt + Z** 框选，再选工具。也可以给文字识别、滚动截图和录制分别绑定全局快捷键，框选后直接启动。默认只注册截图和直接截图两组快捷键。
 
 | 滚动截图 · L | 提取文字 · Ctrl+T |
 | --- | --- |
@@ -38,7 +51,7 @@ Windows 11 x64 轻量截图工具。双击 **SnapLite.exe**，按 <kbd>Shift</kb
 
 ## 录制动图
 
-按 **Shift + Alt + X** 在单屏内框选，按 **W**。默认倒计时 1 秒，点「停止」保存 WebP 动图。
+按 **Shift + Alt + Z** 在单屏内框选，按 **W**。默认倒计时 1 秒，点「停止」保存 WebP 动图。
 
 <img src="docs/images/record.png" alt="录制控制条，显示时间、暂停、取消和停止" width="388">
 
@@ -66,8 +79,8 @@ Windows 11 x64 轻量截图工具。双击 **SnapLite.exe**，按 <kbd>Shift</kb
 | 命令 | 行为 |
 | --- | --- |
 | `SnapLite.exe` | 启动托盘。已运行时唤起截图 |
-| `SnapLite.exe --capture` | 仅本次截图，按「常规」页预设完成 |
-| `SnapLite.exe --edit` | 框选后进入标注 |
+| `SnapLite.exe --capture` | 普通截图，框选后显示工具栏。兼容 `--edit` |
+| `SnapLite.exe --direct` | 直接截图，框选松手后按预设输出 |
 | `SnapLite.exe --fullscreen` | 直接输出整个虚拟桌面 |
 | `SnapLite.exe --settings` | 打开托盘设置 |
 | `SnapLite.exe --folder` | 打开截图目录 |

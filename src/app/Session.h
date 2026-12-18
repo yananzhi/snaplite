@@ -11,7 +11,7 @@ struct Session {
     HANDLE activate{};
     HANDLE stopRecording{};
     Settings settings;
-    bool forceEdit=true, preferEditor=false, testSession=false, triggerCtrl=false;
+    bool testSession=false;
     void configure(Settings snapshot);
     void complete(int command);
     void success(const std::wstring& path,const Image* content,bool copied);
@@ -27,7 +27,7 @@ struct Session {
     Rect crop{},before{},world{};
     Point start{},cursor{};
     enum class Drag { None,Choose,Move,Resize,Draw,Edit,Pan } drag{};
-    int edges=0, selected=-1, quick=0;
+    int edges=0, selected=-1, afterSelection=0;
     bool modal=false, tracking=false;
     bool layoutChanged=false, ending=false;
     Tool tool=Tool::Move;

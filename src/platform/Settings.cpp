@@ -45,7 +45,7 @@ void transfer(HKEY key,Settings& s,bool write) {
         const auto name=i?L"Hotkey"+std::to_wstring(i):L"Hotkey";
         io(name.c_str(),s.keys[i]);
     }
-    io(L"AutoStart",s.autoStart); io(L"EditFirst",s.editFirst);
+    io(L"AutoStart",s.autoStart);
     io(L"Notify",s.notify); io(L"Sound",s.sound); io(L"Magnifier",s.magnifier);
     io(L"Dimensions",s.dimensions); io(L"Coordinates",s.coordinates);
     io(L"Theme",s.theme); io(L"Language",s.language);

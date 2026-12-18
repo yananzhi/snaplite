@@ -63,7 +63,6 @@ void Session::begin(Screen& s,Point p) {
     if(drag!=Drag::None) return;
     start=p;
     before=crop;
-    preferEditor=false;
     edges=handle(p,s.dip(6));
     bool inside=scroll?region().clip(viewport()).has(p):crop.has(p);
     selected=-1;
@@ -149,15 +148,9 @@ void Session::finish(Point p,bool shift) {
     }
     if(draft && (action==Drag::Draw || p!=start)) doc.put(std::move(*draft),selected);
     draft.reset();
-    if(chosen) {
-        int mode=std::exchange(quick,0);
-        if(!mode && !forceEdit && !preferEditor &&
-           (triggerCtrl || GetKeyState(VK_CONTROL)>=0)) mode=CmdDone;
-        forceEdit=true;
-        if(mode) {
-            PostMessageW(owner,WM_COMMAND,mode,0);
-            return;
-        }
+    if(chosen && afterSelection) {
+        // Dispatch once. If the operation is cancelled or fails, keep the crop editable.
+        if(PostMessageW(owner,WM_COMMAND,std::exchange(afterSelection,0),0)) return;
     }
     refresh();
 }

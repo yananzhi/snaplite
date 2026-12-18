@@ -53,12 +53,11 @@ void checkFile(const fs::path& file, const Image& expected) {
             decoded.pixels == expected.pixels, "saved pixels do not match the selected image");
 }
 
-void drag(HWND window, Rect rect, std::wstring_view modifier = {}) {
+void drag(HWND window, Rect rect) {
     const LPARAM end = MAKELPARAM(rect.r, rect.b);
     SendMessageW(window, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(rect.l, rect.t));
     SendMessageW(window, WM_MOUSEMOVE, MK_LBUTTON, end);
-    if (modifier == L"E") SendMessageW(window, WM_KEYDOWN, 'E', 1);
-    SendMessageW(window, WM_LBUTTONUP, modifier == L"Ctrl" ? MK_CONTROL : 0, end);
+    SendMessageW(window, WM_LBUTTONUP, 0, end);
 }
 
 void exercise(const fs::path& root, std::wstring_view mode) {
@@ -73,7 +72,8 @@ void exercise(const fs::path& root, std::wstring_view mode) {
     Session app;
     app.testSession = true;
     app.configure(prefs);
-    app.forceEdit = false;
+    const bool automatic = mode == L"direct";
+    if (automatic) app.afterSelection = CmdDone;
     constexpr Rect area{0, 0, 1200, 860};
     auto screen = std::make_unique<Screen>(area, area);
     screen->frozen = std::make_shared<Surface>(area.w(), area.h());
@@ -87,11 +87,11 @@ void exercise(const fs::path& root, std::wstring_view mode) {
     BYTE state[256]{};
     require(SetKeyboardState(state) != FALSE, "clear modifiers on fixture thread");
     Rect crop{60, 80, 437, 313};
-    drag(app.owner, crop, mode);
+    drag(app.owner, crop);
     require(app.crop == crop && !app.ending && fs::is_empty(root), "early output or wrong selection");
     MSG msg{};
-    const bool automatic = mode == L"quick";
     if (automatic) {
+        require(!IsWindowVisible(FindWindowW(L"LightSnap.ToolStrip", nullptr)), "unexpected edit toolbar");
         require(PeekMessageW(&msg, app.owner, WM_COMMAND, WM_COMMAND, PM_REMOVE) &&
                 LOWORD(msg.wParam) == CmdDone, "release did not queue quick capture");
     } else {
@@ -158,7 +158,7 @@ int wmain(int argc, wchar_t** argv) try {
     wchar_t exe[32768]{};
     require(GetModuleFileNameW(nullptr, exe, 32768) != 0, "test executable");
     // Match the application's one-session-per-process lifecycle.
-    for (auto mode : {L"quick", L"Ctrl", L"E"}) {
+    for (auto mode : {L"direct", L"capture"}) {
         std::wstring command = L"\"" + std::wstring(exe) + L"\" " + mode;
         STARTUPINFOW startup{sizeof(startup)};
         PROCESS_INFORMATION child{};
@@ -175,7 +175,7 @@ int wmain(int argc, wchar_t** argv) try {
             return 1;
         }
     }
-    std::cout << "Quick capture, Ctrl and E editing, reselection and WebP output passed.\n";
+    std::cout << "Direct capture, toolbar, reselection, Enter and WebP output passed.\n";
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

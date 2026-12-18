@@ -5,7 +5,7 @@
 
 namespace snap {
 inline constexpr const wchar_t* keyNames[] = {
-    L"快速截图", L"编辑截图", L"全屏截图", L"滚动截图",
+    L"截图", L"直接截图", L"全屏截图", L"滚动截图",
     L"录制动图", L"文字识别", L"打开截图文件夹", L"停止录制"
 };
 std::wstring displayKey(WORD key);

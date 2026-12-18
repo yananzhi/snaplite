@@ -291,7 +291,6 @@ void Session::key(int k) {
     bool ctrl=GetKeyState(VK_CONTROL)<0,shift=GetKeyState(VK_SHIFT)<0;
     if(bar.key(k,shift)) return;
     if(k==VK_ESCAPE) return escape();
-    if(k=='E' && drag==Drag::Choose) { preferEditor=true;return; }
     if(!crop.valid() || drag!=Drag::None) return;
     if(k==VK_RETURN) return command(CmdDone);
     if(ctrl && k=='C') return command(CmdCopy);

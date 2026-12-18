@@ -268,7 +268,6 @@ struct Panel {
         for (int i = 0; i < Pages; ++i) add(Nav, titles[i], 142, IDC_PAGE + i);
         add(Action, L"使用帮助", guideWidth, IDC_HELP_GUIDE);
         toggle(L"开机启动", s.autoStart, L"登录 Windows 时在托盘运行", IDC_STARTUP);
-        choice(L"框选完成后", s.editFirst, {L"立即保存或复制", L"进入编辑"});
         toggle(L"显示成功通知", s.notify);
         toggle(L"播放提示音", s.sound);
         toggle(L"像素放大镜", s.magnifier);
@@ -278,8 +277,9 @@ struct Panel {
         row(L"界面语言", L"简体中文");
 
         page = Shortcuts;
-        for (int i = 0; i < int(s.keys.size()); ++i) {
-            row(keyNames[i]);
+        for (int i : {Capture, Direct, Recognize, Scroll, Record, Fullscreen, Folder, StopRecording}) {
+            row(keyNames[i], i == Capture ? L"显示工具栏" :
+                             i == Direct ? L"松手即保存或复制" : L"");
             auto& key = add(Key, L"", 202, IDC_HOTKEY + i);
             key.populate = [this, i] { SendDlgItemMessageW(window, IDC_HOTKEY + i, HKM_SETHOTKEY, draft.keys[i], 0); };
             add(Action, L"清除", 55, IDC_CLEAR + i);

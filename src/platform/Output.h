@@ -31,7 +31,7 @@ void writeAtomically(const std::wstring& path, const std::function<void(IStream*
 void savePng(const std::wstring& path, const Image& image);
 std::wstring autoSave(const Settings&, const Image&, bool longImage=false);
 std::wstring saveRecording(const Settings&, const unsigned char*,size_t);
-std::wstring folderFor(const Settings&,Mode mode=Quick);
+std::wstring folderFor(const Settings&,Mode mode=Capture);
 bool saveAs(HWND,const Image&,const Settings&,std::wstring& result);
 }
 } // namespace snap
