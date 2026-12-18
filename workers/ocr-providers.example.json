@@ -1,0 +1,15 @@
+[
+  {
+    "id": "local-extra",
+    "name": "另一款本地引擎",
+    "mode": "local",
+    "executable": "D:\\OCR\\LocalAdapter.exe"
+  },
+  {
+    "id": "team",
+    "name": "团队在线识别",
+    "mode": "online",
+    "executable": "D:\\OCR\\TeamAdapter.exe",
+    "endpoint": "https://ocr.example.invalid/v1/recognize"
+  }
+]

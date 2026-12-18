@@ -1,0 +1,23 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include "Resource.h"
+
+IDI_SNAP ICON "Snap.ico"
+
+IDR_TRAY_MENU MENU
+BEGIN
+    POPUP ""
+    BEGIN
+        MENUITEM "打开截图文件夹", IDM_FOLDER
+        MENUITEM "设置", IDM_SETTINGS
+        MENUITEM SEPARATOR
+        MENUITEM "退出", IDM_EXIT
+    END
+END
+
+IDD_SETTINGS DIALOGEX 0, 0, 360, 260
+STYLE DS_SETFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
+CAPTION "SnapLite 设置"
+FONT 10, "Microsoft YaHei UI"
+BEGIN
+END

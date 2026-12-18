@@ -1,0 +1,14 @@
+# CMake and IDE output
+/build*/
+/out/
+/dist/
+/.vs/
+/CMakeUserPresets.json
+*.user
+*.pdb
+*.obj
+*.log
+
+# User configuration (the example in workers/ stays in source control)
+ocr.portable.json
+ocr-providers.json
