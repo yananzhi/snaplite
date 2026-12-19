@@ -291,6 +291,8 @@ bool ToolStrip::key(UINT vk, bool shift) {
         focused_ = tools[i].id;
     } else if (focused_ && vk == VK_ESCAPE) {
         focused_ = 0;
+        if (oldFocus) InvalidateRect(GetDlgItem(window_, oldFocus), nullptr, FALSE);
+        return false;
     } else return false;
     if (oldFocus) InvalidateRect(GetDlgItem(window_, oldFocus), nullptr, FALSE);
     if (focused_) InvalidateRect(GetDlgItem(window_, focused_), nullptr, FALSE);

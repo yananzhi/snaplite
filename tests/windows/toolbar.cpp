@@ -142,8 +142,9 @@ void exercise(HWND owner, int dpi, bool compact) {
                 int(message.wParam) == (reverse ? CmdDone : CmdMove), "incorrect activation");
     }
     require(GetFocus() == ownerFocus, "keyboard input stolen from editor");
-    require(bar.key(VK_TAB, false) && bar.key(VK_ESCAPE, false) && !bar.key(VK_ESCAPE, false),
-            "Escape should return keyboard control to the editor");
+    require(bar.key(VK_TAB, false), "Tab did not focus the toolbar");
+    require(!bar.key(VK_ESCAPE, false) && !bar.key(VK_ESCAPE, false),
+            "Escape should leave the toolbar and end the capture");
     const auto save = GetDlgItem(toolbar, CmdSave);
     const auto lightPixels = pixels(save);
     auto showMosaic = [&] {

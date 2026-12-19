@@ -316,7 +316,7 @@ Command Panel::poll(HANDLE activate, DWORD wait, HANDLE stop) {
             PostQuitMessage(static_cast<int>(msg.wParam));
             return Cancel;
         }
-        if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE) return Cancel;
+        if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE) return Dismiss;
         if (msg.message == WM_MOUSEMOVE || msg.message == WM_MOUSELEAVE) {
             HWND next = msg.message == WM_MOUSEMOVE && GetParent(msg.hwnd) == window_ &&
                         GetDlgCtrlID(msg.hwnd) < TitleLine ? msg.hwnd : nullptr;

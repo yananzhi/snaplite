@@ -125,7 +125,7 @@ void edit(const Child& app, HWND overlay, int iteration) {
     check(!IsWindowEnabled(GetDlgItem(toolbar, snap::CmdUndo)) &&
           IsWindowEnabled(GetDlgItem(toolbar, snap::CmdRedo)), "undo did not restore selection");
     send(overlay, WM_COMMAND, snap::CmdMove);
-    send(overlay, WM_KEYDOWN, VK_ESCAPE);
+    send(overlay, WM_RBUTTONUP);
     check(!IsWindowVisible(toolbar) && app.running(), "return to selection");
     send(overlay, WM_PAINT);
 }

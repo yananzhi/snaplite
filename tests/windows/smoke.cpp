@@ -66,8 +66,11 @@ void checkLaunches(Sandbox& box) {
         return !IsWindowEnabled(GetDlgItem(toolbar, snap::CmdUndo)) &&
                 IsWindowEnabled(GetDlgItem(toolbar, snap::CmdRedo));
     });
+    post(overlay, WM_COMMAND, snap::CmdRedo);
+    await("S03 redo annotation", [&] {
+        return IsWindowEnabled(GetDlgItem(toolbar, snap::CmdUndo));
+    });
     post(overlay, WM_COMMAND, snap::CmdMove);
-    post(overlay, WM_KEYDOWN, VK_ESCAPE);
     post(overlay, WM_KEYDOWN, VK_ESCAPE);
     winner->expectExit("S03 exit after concurrent invocations");
     box.checkExit();
@@ -329,12 +332,7 @@ int wmain(int argc, wchar_t** argv) try {
     fs::remove(box.root/L"ocr-providers.json");
     fs::remove(adapter);
     post(overlay,WM_KEYDOWN,VK_ESCAPE);
-    post(overlay,WM_KEYDOWN,VK_ESCAPE);
-    expectMessage(app,L"放弃当前编辑","annotation lost after OCR");
-    post(overlay,WM_COMMAND,snap::CmdUndo);
-    post(overlay, WM_KEYDOWN, VK_ESCAPE);
-    post(overlay, WM_KEYDOWN, VK_ESCAPE);
-    app.expectExit("S02: Esc after selection");
+    app.expectExit("S02: Esc after selection exits immediately with edits");
     box.checkExit();
     std::cout << "Private desktop: standalone launch, selection, duplicate, embedded OCR, "
                  "clipboard failure recovery and Esc passed.\n";

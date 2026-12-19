@@ -11,6 +11,7 @@ constexpr int total = height + 2 * step;
 constexpr int left = 31, right = 29;
 constexpr int croppedWidth = width - left - right, croppedHeight = total - top - bottom;
 bool edges = false;
+bool escapeMode = false, escapeSent = false;
 std::vector<uint32_t> reference(width * total);
 HWND fixture;
 int scrollY = 0;
@@ -108,6 +109,13 @@ BOOL CALLBACK drive(HWND window, LPARAM) {
         std::fprintf(stderr, "Unexpected dialog before scroll\n");
         ExitProcess(4);
     } else if (!wcscmp(name, L"LightSnap.Live.v1") && phase < 5) {
+        if (escapeMode) {
+            if (!escapeSent) {
+                escapeSent = true;
+                PostMessageW(window, WM_KEYDOWN, VK_ESCAPE, 0);
+            }
+            return TRUE;
+        }
         wchar_t line[100]{};
         GetDlgItemTextW(window, StatusLine, line, 100);
         const int heights[] = {height, height + step, total, height + step, total};
@@ -165,7 +173,8 @@ BOOL WINAPI receive(void*, const uint32_t* pixels, int w, int h) {
 
 int wmain(int argc, wchar_t** argv) {
     edges = argc == 2 && !wcscmp(argv[1], L"--edges");
-    if (argc != 1 && !edges) return 2;
+    escapeMode = argc == 2 && !wcscmp(argv[1], L"--escape");
+    if (argc != 1 && !edges && !escapeMode) return 2;
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 #ifdef SNAP_TEST_DESKTOP
     const auto name = L"LightSnapScrollTest_" + std::to_wstring(GetCurrentProcessId());
@@ -210,5 +219,6 @@ int wmain(int argc, wchar_t** argv) {
     if (FindWindowW(frameName, nullptr)) return 4;
     DestroyWindow(fixture);
     std::printf("SnapLive result %d, exact pixels %s\n", result, matched ? "yes" : "no");
+    if (escapeMode) return result == SNAP_EXIT && !matched ? 0 : 1;
     return result == (edges ? SNAP_LONG_EDIT : SNAP_LONG_IMAGE) && phase == 5 && matched ? 0 : 1;
 }

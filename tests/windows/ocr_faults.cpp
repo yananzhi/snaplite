@@ -210,6 +210,51 @@ void run(Sandbox& box) {
     app.expectExit("finish should end the capture without returning to the editor");
     await("orphan process", [&] { return box.active() == 0; });
 }
+
+void checkEscape(Sandbox& box) {
+    {
+        std::ofstream(box.root / L"ocr.portable.json") << R"({"selected":"retry"})";
+        Child app(box);
+        const HWND overlay = app.ready();
+        post(overlay, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(50, 50));
+        post(overlay, WM_LBUTTONUP, 0, MAKELPARAM(360, 200));
+        post(overlay, WM_COMMAND, snap::CmdOcr);
+        HWND p{}, button{};
+        await("cannot open OCR panel for Esc", [&] {
+            p = panel();
+            return p && (button = control(p, L"开始识别")) && IsWindowEnabled(button);
+        }, 9000);
+        post(button, BM_CLICK, 0);
+        await("cannot present OCR result for Esc", [&] {
+            return control(p, L"ready") && control(p, L"重新识别");
+        }, 16000);
+        check(!IsWindowVisible(overlay), "overlay visible behind OCR before Esc");
+        post(p, WM_KEYDOWN, VK_ESCAPE, 0);
+        app.expectExit("Esc in OCR result must end the whole capture");
+        await("Esc in OCR result left processes", [&] { return box.active() == 0; });
+    }
+    {
+        std::ofstream(box.root / L"ocr.portable.json") << R"({"selected":"delay","timeoutSeconds":15})";
+        Child app(box);
+        const HWND overlay = app.ready();
+        post(overlay, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(50, 50));
+        post(overlay, WM_LBUTTONUP, 0, MAKELPARAM(360, 200));
+        post(overlay, WM_COMMAND, snap::CmdOcr);
+        HWND p{}, button{};
+        await("cannot open busy OCR panel for Esc", [&] {
+            p = panel();
+            return p && (button = control(p, L"开始识别")) && IsWindowEnabled(button);
+        }, 9000);
+        post(button, BM_CLICK, 0);
+        await("OCR did not become busy for Esc", [&] {
+            return control(p, L"取消识别") && box.active() >= 3;
+        }, 9000);
+        post(p, WM_KEYDOWN, VK_ESCAPE, 0);
+        app.expectExit("Esc during OCR recognition must end the whole capture");
+        await("Esc during OCR recognition left processes", [&] { return box.active() == 0; });
+    }
+    std::cout << "Esc in OCR result exits the whole capture.\n";
+}
 }
 
 int wmain(int argc, wchar_t** argv) try {
@@ -223,6 +268,7 @@ int wmain(int argc, wchar_t** argv) try {
         Adapters adapters{box.root};
         adapters.install(fs::absolute(argv[0]));
         run(box);
+        checkEscape(box);
     }
     box.checkExit();
     return 0;

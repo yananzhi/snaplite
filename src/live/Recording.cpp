@@ -34,7 +34,7 @@ uint64_t privateBytes() {
 }
 
 bool capture(const SnapLiveOptions& options, const Settings& settings, record::Dimensions size,
-             record::Recorder& writer, std::wstring& reason) {
+             record::Recorder& writer, std::wstring& reason, bool& dismissed) {
     const auto limit = record::commitLimit(privateBytes(), size);
     Capture source(options.selection, size);
     const int seconds = std::clamp(settings.maxSeconds, 1, 120);
@@ -59,6 +59,7 @@ bool capture(const SnapLiveOptions& options, const Settings& settings, record::D
         const DWORD wait = paused || stopping ? 50 : before < next ? std::min<DWORD>(100, DWORD(next - before)) : 0;
         const Command key = bar.poll(options.activate, wait, stopping ? nullptr : options.stopRecording);
         const auto now = timeMs();
+        if (key == Dismiss) { dismissed = true; return false; }
         if (!stopping && (key == Cancel || (!running && key == Stop))) return false;
         if (writer.done) {
             if (writer.failed) throw std::runtime_error("WebP encoder");
@@ -151,6 +152,7 @@ Command preview(const SnapLiveOptions& options, const record::Recorder& writer, 
             refresh = now + (player.frameEndMs() - ms);
         }
         const Command key = panel.poll(options.activate, still ? INFINITE : DWORD(refresh - now));
+        if (key == Dismiss) return Dismiss;
         if (key == Cancel || key == Interrupted || key == Again) return key;
         if (key == Save && save(panel.hwnd(), writer.output.data)) return Save;
     }
@@ -164,8 +166,10 @@ int recordSession(const SnapLiveOptions& options) {
                                  settings.maxSide > 0 ? std::min(settings.maxSide, 16383) : 16383);
     for (;;) {
         std::wstring reason;
+        bool dismissed = false;
         record::Recorder writer(size, settings.recordLossless, settings.recordQuality);
-        if (!capture(options, settings, size, writer, reason)) return SNAP_RETURN;
+        if (!capture(options, settings, size, writer, reason, dismissed))
+            return dismissed ? SNAP_EXIT : SNAP_RETURN;
         bool saved = false;
         if (settings.recordSave && options.saveRecording) {
             const auto& data = writer.output.data;
@@ -178,6 +182,7 @@ int recordSession(const SnapLiveOptions& options) {
             if (!saved) reason = L"保存失败，请另选位置";
         }
         const auto key = preview(options, writer, reason, saved);
+        if (key == Dismiss) return SNAP_EXIT;
         if (key == Again) continue;
         return saved || key == Save ? SNAP_WEBP_SAVED : SNAP_RETURN;
     }

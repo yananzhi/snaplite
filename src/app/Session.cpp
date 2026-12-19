@@ -152,7 +152,7 @@ void Session::live(int id) {
     show(false);
     DwmFlush();
     auto code=SnapLiveRun(&options);
-    if(code==SNAP_WEBP_SAVED) return closeSession();
+    if(code==SNAP_WEBP_SAVED || code==SNAP_EXIT) return closeSession();
     if((code==SNAP_LONG_IMAGE || code==SNAP_LONG_EDIT) && !result.pixels.empty()) {
         scroll.emplace();
         scroll->image=std::move(result);

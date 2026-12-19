@@ -292,7 +292,7 @@ LRESULT Session::message(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_LBUTTONUP:
         finish(p,(wp&MK_SHIFT)!=0);
         return 0;
-    case WM_RBUTTONUP: escape(); return 0;
+    case WM_RBUTTONUP: back(); return 0;
     case WM_CAPTURECHANGED: cancel(); return 0;
     case WM_COMMAND:
         if(typing.field && reinterpret_cast<HWND>(lp)==typing.field) {

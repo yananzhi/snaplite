@@ -189,6 +189,7 @@ int scrollSession(const SnapLiveOptions& options) {
     for (;;) {
         const Command key = bar.poll(options.activate, suspended ? INFINITE : 20);
         const ULONGLONG now = GetTickCount64();
+        if (key == Dismiss) return SNAP_EXIT;
         if (key == Cancel) return SNAP_RETURN;
         if ((key == Stop || key == EditImage) && stitch.height()) {
             automatic.stop();

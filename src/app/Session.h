@@ -77,6 +77,7 @@ struct Session {
     void finish(Point p,bool shift);
     void cancel();
     void escape();
+    void back();
     void key(int k);
     void command(int id);
     void live(int id);

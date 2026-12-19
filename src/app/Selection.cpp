@@ -172,6 +172,11 @@ bool Session::confirm() {
 
 void Session::escape() {
     if(typing.field) return endText(false);
+    closeSession();
+}
+
+void Session::back() {
+    if(typing.field) return endText(false);
     if(drag!=Drag::None) return cancel();
     if(tool!=Tool::Move) {
         tool=Tool::Move;

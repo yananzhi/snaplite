@@ -215,8 +215,8 @@ namespace LightSnap.Ocr
         {
             if (key == Keys.Escape)
             {
-                if (active != null) Recognize();
-                else Close();
+                finished = true;
+                Close();
                 return true;
             }
             if (key == (Keys.Control | Keys.A) && output.Focused)
@@ -294,14 +294,14 @@ namespace LightSnap.Ocr
                 output.ReadOnly = true;
                 run.Text = "取消识别";
                 UpdateActions();
-                Status("正在识别，按 Esc 可取消…");
+                Status("正在识别，按 Esc 退出截图…");
                 var elapsed = System.Diagnostics.Stopwatch.StartNew();
                 progress.Tick += (s, e) => {
                     if (IsDisposed || cancel.IsCancellationRequested) return;
                     if (!Visible) Show();
                     progress.Interval = 1000;
                     Status("已等待 " + (int)elapsed.Elapsed.TotalSeconds + " 秒，超时上限 " +
-                        preference.timeoutSeconds + " 秒。按 Esc 可取消。");
+                        preference.timeoutSeconds + " 秒。按 Esc 退出截图。");
                 };
                 progress.Start();
                 try
@@ -314,7 +314,7 @@ namespace LightSnap.Ocr
                     if (string.IsNullOrWhiteSpace(output.Text)) Status("未识别到文字。");
                     else
                     {
-                        Status("可直接编辑识别结果。按 Esc 返回截图。");
+                        Status("可直接编辑识别结果。按 Esc 退出截图。");
                         if (preference.ShouldCopy && Copy(output.Text) && !preference.showPanel)
                         {
                             Complete();

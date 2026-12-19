@@ -92,7 +92,7 @@ void runAction(Session& app, HWND source, Action operation) {
         RedrawWindow(source, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
         SendMessageW(app.owner, WM_COMMAND, CmdScroll, 0);
     } else {
-        app.key(VK_ESCAPE);
+        SendMessageW(app.owner, WM_RBUTTONUP, 0, 0);
     }
     KillTimer(source, 1);
     require(responded && !app.ending && IsWindowVisible(app.owner), "action did not restore editor");
@@ -194,7 +194,7 @@ void checkZoom(Session& app, const fs::path& file) {
         require(app.image(true).pixels == page.pixels, "J12 undo not isolated");
     }
     app.command(CmdRedo);
-    app.key(VK_ESCAPE);
+    app.command(CmdMove);
     require(app.tool == Tool::Move && app.image(true).pixels == reference.pixels,
             "J12 leaving tool lost edits");
 }
@@ -231,7 +231,7 @@ void exercise(const fs::path& folder) {
     drag(app.owner, selection.origin(), {selection.r, selection.b});
     app.command(CmdArrow);
     drag(app.owner, {90, 95}, {320, 240});
-    app.key(VK_ESCAPE);
+    app.command(CmdMove);
     const auto original = app.image(false);
     const auto marked = app.image(true);
     require(app.crop == selection && marked.pixels != original.pixels, "J12 initial selection");
@@ -251,6 +251,8 @@ void exercise(const fs::path& folder) {
     require(app.image(true).pixels == original.pixels, "J12 original undo history lost");
     app.command(CmdRedo);
     require(app.image(true).pixels == marked.pixels, "J12 original redo history lost");
+    app.key(VK_ESCAPE);
+    require(app.ending, "Esc with selection and annotations must end the capture session directly");
     DestroyWindow(source);
 }
 

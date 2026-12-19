@@ -11,7 +11,7 @@ namespace snap::live {
 
 enum Command {
     None, Interrupted, Cancel = IDCANCEL, Pause = 11, Stop, Auto, Undo, Retry, Save, Again, EditImage,
-    TitleLine, StatusLine, InfoLine
+    TitleLine, StatusLine, InfoLine, Dismiss
 };
 
 struct Place {

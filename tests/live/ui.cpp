@@ -82,6 +82,13 @@ BOOL CALLBACK drive(HWND window, LPARAM) {
             SetEvent(run.hotkey);
         }
         if (run.read < 3 || run.stop) return TRUE;
+        if (mode == "escape") {
+            if (!run.injected) {
+                run.injected = true;
+                PostMessageW(window, WM_KEYDOWN, VK_ESCAPE, 0);
+            }
+            return TRUE;
+        }
         if (mode == "hide" && !run.injected) {
             run.injected = true;
             ShowWindow(window, SW_HIDE);
@@ -99,7 +106,8 @@ BOOL CALLBACK drive(HWND window, LPARAM) {
         } else if (mode == "hotkey") {
             run.stop = now;
             SetEvent(run.hotkey);
-        } else if (mode == "disk" || mode == "saved" || (run.bench() && now - run.started >= 14990)) {
+        } else if (mode == "disk" || mode == "saved" || mode == "preview-escape" ||
+                   (run.bench() && now - run.started >= 14990)) {
             run.stop = now;
             send(window, Stop);
         }
@@ -121,7 +129,12 @@ BOOL CALLBACK drive(HWND window, LPARAM) {
         } else {
             GetDlgItemTextW(window, StatusLine, line, 256);
             run.matched = wcsstr(line, mode == "static" ? L"静态 WebP" : L"毫秒") != nullptr;
-            send(window, Cancel);
+            if (mode == "preview-escape") {
+                if (!run.injected) {
+                    run.injected = true;
+                    PostMessageW(window, WM_KEYDOWN, VK_ESCAPE, 0);
+                }
+            } else send(window, Cancel);
         }
     }
     return TRUE;
@@ -170,6 +183,11 @@ void one(string_view mode, const fs::path& folder) {
     CHECK(contents(run.oldFile) == "original");
     if (mode == "countdown") {
         CHECK(result == SNAP_RETURN && run.warned && !run.opened && !run.saves && !run.preview);
+    } else if (mode == "escape") {
+        CHECK(result == SNAP_EXIT && run.opened == 1 && run.opened == run.released &&
+              !run.preview && !run.saves && !run.errors);
+    } else if (mode == "preview-escape") {
+        CHECK(result == SNAP_EXIT && run.sourceGone && run.preview && !run.saves && !run.errors);
     } else if (mode == "timer" || mode == "hotkey" || mode == "saved") {
         CHECK(result == SNAP_WEBP_SAVED && run.sourceGone && run.saves == 1 && !run.errors && !run.saveAs);
         CHECK((mode == "saved") == (run.preview != 0));
@@ -297,7 +315,7 @@ int main(int argc, char** argv) try {
     bool ran = false;
     for (std::string_view mode : {"unavailable", "timeout", "encode", "device", "lock", "display",
                                   "destroy", "hide", "deadline", "disk", "saved", "hotkey", "timer",
-                                  "countdown", "scroll", "static", "noise"}) {
+                                  "countdown", "escape", "preview-escape", "scroll", "static", "noise"}) {
         if (argc == 2 ? mode != argv[1] : mode == "scroll" || mode == "static" || mode == "noise") continue;
         std::wstring command = L"\"" + std::wstring(exe) + L"\" --child " + std::wstring(mode.begin(), mode.end());
         STARTUPINFOW startup{};

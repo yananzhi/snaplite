@@ -71,10 +71,11 @@ if(BUILD_TESTING)
   endforeach()
   add_test(NAME scroll.fixture COMMAND scroll_fixture)
   add_test(NAME scroll.edges COMMAND scroll_fixture --edges)
+  add_test(NAME scroll.escape COMMAND scroll_fixture --escape)
   add_test(NAME record.fixture COMMAND record_fixture)
   add_test(NAME record.still COMMAND record_fixture --still)
   add_test(NAME record.interrupt COMMAND record_fixture --interrupt)
-  set_tests_properties(scroll.fixture scroll.edges record.fixture record.still record.interrupt
+  set_tests_properties(scroll.fixture scroll.edges scroll.escape record.fixture record.still record.interrupt
     PROPERTIES RUN_SERIAL TRUE TIMEOUT 20)
   add_executable(record_replay ../../tests/live/record.cpp)
   target_link_libraries(record_replay PRIVATE SnapRecord)
