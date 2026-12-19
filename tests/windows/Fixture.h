@@ -78,11 +78,13 @@ struct Child {
     PROCESS_INFORMATION p{};
     Child(const Child&) = delete;
     Child& operator=(const Child&) = delete;
-    explicit Child(Sandbox& box, bool suspended = false, bool resident = false) {
+    explicit Child(Sandbox& box, bool suspended = false, bool resident = false,
+                   const wchar_t* mode = L"--capture") {
         STARTUPINFOW si{};
         si.cb = sizeof(si);
         si.lpDesktop = box.name.data();
-        auto args = L"\"" + box.exe.wstring() + L"\"" + (resident ? L"" : L" --capture");
+        auto args = L"\"" + box.exe.wstring() + L"\"";
+        if (!resident) args += L" " + std::wstring(mode);
         check(CreateProcessW(box.exe.c_str(), args.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED,
                              nullptr, box.root.c_str(), &si, &p) != FALSE, "launch SnapLite.exe");
         if (!AssignProcessToJobObject(box.job, p.hProcess) ||

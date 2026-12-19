@@ -66,7 +66,7 @@ Windows 11 x64 轻量截图工具。双击 **SnapLite-v1.0.0.exe** 后，在托�
 
 - **常规** 可开启登录启动、改为每次先编辑，或关闭成功通知。移动程序后重新应用设置以更新登录启动路径。
 - **滚动截图、录制** 可单独选目录。录制还可调整帧率、时长、分辨率和鼠标指针。
-- **文字识别** 可选原图识别、更换语言或关闭服务。内置 OCR 按需启动，使用系统的 .NET Framework 和 Windows 识别语言包。
+- **文字识别** 可选原图识别、更换语言或关闭服务。内置 OCR 按需启动，使用系统的 .NET Framework 4.8 和 Windows 识别语言包；缺少 .NET Framework 4.8 时点击提取文字会提示并可打开微软官方下载页，截图、标注和保存不受影响。
 - 如需接入其他服务，在程序旁创建 `ocr-providers.json`，参见[配置示例](workers/ocr-providers.example.json)和[进程协议](workers/Wire.cs)。选择联网服务时，每次发送前需确认目标地址。
 
 为兼容旧版本，设置仍保存在当前用户的 `HKCU\Software\LightSnap`。换电脑只需复制 SnapLite-v1.0.0.exe。

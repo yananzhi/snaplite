@@ -62,6 +62,41 @@ HWND panel() {
     return found;
 }
 
+HWND dialog(DWORD pid) {
+    struct Query { DWORD pid; HWND found; } query{pid, nullptr};
+    EnumDesktopWindows(GetThreadDesktop(GetCurrentThreadId()), [](HWND w, LPARAM p) -> BOOL {
+        auto& q = *reinterpret_cast<Query*>(p);
+        DWORD owner = 0;
+        GetWindowThreadProcessId(w, &owner);
+        wchar_t cls[32]{};
+        if (owner == q.pid && IsWindowVisible(w) && GetClassNameW(w, cls, 32) &&
+            !wcscmp(cls, L"#32770")) {
+            q.found = w;
+            return FALSE;
+        }
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&query));
+    return query.found;
+}
+
+struct EnvVar {
+    std::wstring name, old;
+    bool had = false;
+    EnvVar(const wchar_t* key, const wchar_t* value) : name(key) {
+        wchar_t buffer[32768]{};
+        const DWORD n = GetEnvironmentVariableW(key, buffer, 32768);
+        if (n && n < 32768) {
+            had = true;
+            old.assign(buffer, n);
+        }
+        check(SetEnvironmentVariableW(key, value) != FALSE, "set test environment");
+    }
+    ~EnvVar() {
+        if (had) SetEnvironmentVariableW(name.c_str(), old.c_str());
+        else SetEnvironmentVariableW(name.c_str(), nullptr);
+    }
+};
+
 HWND control(HWND parent, const wchar_t* fragment) {
     struct Find { const wchar_t* fragment; HWND result{}; } query{fragment};
     EnumChildWindows(parent, [](HWND w, LPARAM p) -> BOOL {
@@ -255,6 +290,118 @@ void checkEscape(Sandbox& box) {
     }
     std::cout << "Esc in OCR result exits the whole capture.\n";
 }
+
+void checkMissingRuntime(Sandbox& box) {
+    fs::remove(box.root / L"ocr.portable.json");
+    {
+        EnvVar runtime(L"SNAPLITE_TEST_OCR_RUNTIME", L"missing");
+        Child app(box);
+        const HWND overlay = app.ready();
+        post(overlay, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(50, 50));
+        post(overlay, WM_LBUTTONUP, 0, MAKELPARAM(360, 200));
+        post(overlay, WM_COMMAND, snap::CmdOcr);
+        HWND prompt{};
+        await("missing .NET runtime prompt did not appear", [&] {
+            prompt = dialog(app.p.dwProcessId);
+            return prompt && control(prompt, L".NET Framework 4.8");
+        });
+        check(!panel(), "OCR panel opened without .NET Framework 4.8");
+        check(box.active() == 1, "OCR child started without .NET Framework 4.8");
+        check(IsWindowVisible(overlay), "overlay hidden while prompting for .NET");
+        check(GetDlgItem(prompt, IDYES) && GetDlgItem(prompt, IDNO), "download prompt buttons");
+        post(GetDlgItem(prompt, IDNO), BM_CLICK, 0);
+        await("missing runtime prompt did not close", [&] { return !IsWindow(prompt); });
+        await("editor lost after missing runtime prompt", [&] {
+            HWND bar = app.find(L"LightSnap.ToolStrip");
+            return IsWindowVisible(overlay) && IsWindowEnabled(overlay) && bar &&
+                   IsWindowEnabled(GetDlgItem(bar, snap::CmdDone));
+        });
+        post(overlay, WM_KEYDOWN, VK_ESCAPE);
+        app.expectExit("Esc after missing runtime prompt");
+        await("orphan after missing runtime prompt", [&] { return box.active() == 0; });
+    }
+    {
+        EnvVar runtime(L"SNAPLITE_TEST_OCR_RUNTIME", L"missing");
+        const auto log = box.root / L"dotnet-download.txt";
+        EnvVar url(L"SNAPLITE_TEST_OCR_URL_LOG", log.c_str());
+        Child app(box);
+        const HWND overlay = app.ready();
+        post(overlay, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(50, 50));
+        post(overlay, WM_LBUTTONUP, 0, MAKELPARAM(360, 200));
+        post(overlay, WM_COMMAND, snap::CmdOcr);
+        HWND prompt{};
+        await("download prompt did not appear", [&] {
+            prompt = dialog(app.p.dwProcessId);
+            return prompt && IsWindowEnabled(GetDlgItem(prompt, IDYES));
+        });
+        post(GetDlgItem(prompt, IDYES), BM_CLICK, 0);
+        await("download prompt did not close", [&] { return !IsWindow(prompt); });
+        await("download link not opened", [&] { return fs::exists(log); });
+        std::ifstream in(log, std::ios::binary);
+        std::wstring urlText;
+        wchar_t ch{};
+        while (in.read(reinterpret_cast<char*>(&ch), sizeof(ch))) urlText.push_back(ch);
+        in.close();
+        check(urlText == L"https://dotnet.microsoft.com/download/dotnet-framework/net48",
+              "unexpected .NET Framework 4.8 download link");
+        fs::remove(log);
+        post(overlay, WM_KEYDOWN, VK_ESCAPE);
+        app.expectExit("Esc after download prompt");
+        await("orphan after download prompt", [&] { return box.active() == 0; });
+    }
+    {
+        EnvVar runtime(L"SNAPLITE_TEST_OCR_RUNTIME", L"missing");
+        Child app(box, false, false, L"--ocr");
+        const HWND overlay = app.ready();
+        post(overlay, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(50, 50));
+        post(overlay, WM_LBUTTONUP, 0, MAKELPARAM(360, 200));
+        HWND prompt{};
+        await("--ocr missing runtime prompt did not appear", [&] {
+            prompt = dialog(app.p.dwProcessId);
+            return prompt && control(prompt, L".NET Framework 4.8");
+        });
+        check(!panel(), "OCR panel opened for --ocr without .NET Framework 4.8");
+        check(box.active() == 1, "OCR child started for --ocr without .NET Framework 4.8");
+        post(GetDlgItem(prompt, IDNO), BM_CLICK, 0);
+        await("--ocr prompt did not close", [&] { return !IsWindow(prompt); });
+        await("--ocr crop not editable after prompt", [&] {
+            HWND bar = app.find(L"LightSnap.ToolStrip");
+            return IsWindowVisible(overlay) && IsWindowEnabled(overlay) && bar &&
+                   IsWindowEnabled(GetDlgItem(bar, snap::CmdDone));
+        });
+        post(overlay, WM_KEYDOWN, VK_ESCAPE);
+        app.expectExit("Esc after --ocr missing runtime");
+        await("orphan after --ocr missing runtime", [&] { return box.active() == 0; });
+    }
+    std::cout << "Missing .NET Framework 4.8 prompts and keeps the crop editable.\n";
+}
+
+void checkRuntimeFailure(Sandbox& box) {
+    EnvVar fail(L"SNAPLITE_TEST_OCR_CLR_FAIL", L"1");
+    Child app(box);
+    const HWND overlay = app.ready();
+    post(overlay, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(50, 50));
+    post(overlay, WM_LBUTTONUP, 0, MAKELPARAM(360, 200));
+    post(overlay, WM_COMMAND, snap::CmdOcr);
+    HWND prompt{};
+    await("CLR launch failure prompt did not appear", [&] {
+        prompt = dialog(app.p.dwProcessId);
+        return prompt && control(prompt, L".NET Framework 4.8");
+    });
+    check(!panel(), "OCR panel opened despite CLR failure");
+    await("OCR child not cleaned up after CLR failure", [&] { return box.active() == 1; });
+    post(GetDlgItem(prompt, IDNO), BM_CLICK, 0);
+    await("CLR failure prompt did not close", [&] { return !IsWindow(prompt); });
+    await("screenshot not restored after CLR failure", [&] {
+        HWND bar = app.find(L"LightSnap.ToolStrip");
+        return IsWindowVisible(overlay) && IsWindowEnabled(overlay) && bar &&
+               IsWindowEnabled(GetDlgItem(bar, snap::CmdDone));
+    });
+    post(overlay, WM_KEYDOWN, VK_ESCAPE);
+    app.expectExit("Esc after CLR failure");
+    await("orphan after CLR failure", [&] { return box.active() == 0; });
+    std::cout << "CLR launch failure falls back to the .NET Framework 4.8 prompt.\n";
+}
 }
 
 int wmain(int argc, wchar_t** argv) try {
@@ -269,6 +416,8 @@ int wmain(int argc, wchar_t** argv) try {
         adapters.install(fs::absolute(argv[0]));
         run(box);
         checkEscape(box);
+        checkMissingRuntime(box);
+        checkRuntimeFailure(box);
     }
     box.checkExit();
     return 0;
